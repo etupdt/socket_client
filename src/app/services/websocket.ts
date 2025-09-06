@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { Socket, io } from 'socket.io-client';
 import { Observable, fromEvent } from 'rxjs';
-import { User } from '../app/interfaces/user.interface';
+import { User } from '../interfaces/user.interface';
 
 @Injectable({
   providedIn: 'root'
