@@ -1,52 +1,48 @@
 import { Component, OnInit } from '@angular/core';
 import { Cube } from '../../interfaces/cube.interface';
+import { Cubes } from '../../services/cubes';
+import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-table',
-  imports: [],
+  imports: [ReactiveFormsModule],
   templateUrl: './table.html',
   styleUrl: './table.scss'
 })
 export class Table implements OnInit {
 
+  constructor(
+    private cubesService: Cubes,
+    private fb: FormBuilder
+  ) {}
+
   col: number = 0;
   row: number = 0;
+
+  form!: FormGroup
   
   ligne: number = -1;
 
-  cubes: Cube[] = [
-    {
-      id: 0,
-      etage: 1,
-      nom: 'étage dalle',
-      rx: 0,
-      ry: 0,
-      rz: 0,
-    },
-    {
-      id: 1,
-      etage: 1,
-      nom: 'salon mur ouest chateau'
-    },
-    {
-      id: 2,
-      etage: 1,
-      nom: 'salon mur sud terasse'
-    },
-    {
-      id: 3,
-      etage: 1,
-      nom: 'salon nord entrée'
-    },
-    {
-      id: 4,
-      etage: 1,
-      nom: 'salon mur est route'
-    },
-  ];
-  
   ngOnInit(): void {
+
+    this.form = this.fb.group({
+      cubes: this.fb.array([]) ,
+    });
+
+    this.cubesService.getCubes('Bouillon').subscribe({
+      next: (res) => {
+        for(let i = 0; i < res.length; i++) {
+          this.addCube(this.fb.group(res[i]))
+        }
+      },
+      error: (error: { error: { message: any; }; }) => {
+        console.log('erreur : ', error.error.message)
+      }
+
+    })
+
     this.setFocus()
+
   }  
 
   select (col: number, row: number) {
@@ -54,18 +50,53 @@ export class Table implements OnInit {
     this.row = row;
   }
 
-  delete(index: number) {
-    this.cubes.splice(index, 1)
+  newCube(): FormGroup {
+
+    const cubeForm = this.fb.group( {
+        id: this.cubes.length + 1,
+        etage: 0,
+        nom: '',
+        x: 0,
+        y: 0,
+        z: 0,
+        rx: 0,
+        ry: 0,
+        rz: 0,
+      })
+
+      return cubeForm
+      
   }
 
-  add(index: number) {
-    this.cubes.splice(index + 1, 0, {
-      id: this.cubes.length + 1,
-      nom: '',
-      rx: 0,
-      ry: 0,
-      rz: 0,
-    })
+  addCube(cube: FormGroup) {
+    this.cubes.push(cube);
+  }
+  
+  removeCube(index: number) {
+    this.cubes.removeAt(index);
+  }
+
+  save() {
+
+    this.cubesService.cubes = []
+
+    this.form.value.cubes.forEach((cube: any) => {
+      this.cubesService.cubes.push({
+        id: parseInt(cube.id),
+        etage: parseInt(cube.etage),
+        nom: cube.nom,
+        x: parseInt(cube.x),
+        y: parseInt(cube.y),
+        z: parseInt(cube.z),
+        rx: parseInt(cube.rx),
+        ry: parseInt(cube.ry),
+        rz: parseInt(cube.rz),
+      })
+      
+    });
+
+    this.cubesService.postCubes('Bouillon')
+
   }
 
   key(event: KeyboardEvent) {
@@ -95,4 +126,9 @@ export class Table implements OnInit {
     }
   }
 
+  // get cubes() {return this.cubesService.cubes}
+
+  get cubes() : FormArray {
+    return this.form.controls["cubes"] as FormArray
+  }
 }
